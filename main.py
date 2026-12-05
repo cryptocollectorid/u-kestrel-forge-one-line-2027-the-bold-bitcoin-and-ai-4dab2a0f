@@ -16,8 +16,8 @@ not.
 The entry must stay a single line of 1-180 characters (the bounty
 gate); main() enforces that bound before writing anything, so a
 bad edit to the line fails loudly instead of silently producing
-an invalid entry, and it reads the file back afterwards to prove
-the exact text landed on disk.
+an invalid entry, and verify_written() reads the file back
+afterwards to prove the exact text landed on disk.
 """
 
 import os
@@ -52,23 +52,27 @@ def validate_entry(text: str) -> None:
         raise ValueError("entry must not have leading or trailing whitespace")
 
 
-def write_entry(text: str, output_dir: str) -> str:
-    """Write the entry and read it back; return the file path.
+def verify_written(path: str, text: str) -> None:
+    """Read the file back and prove the exact text landed on disk.
 
-    The read-back proves the exact text landed on disk, so a
-    truncated or mangled write fails here instead of shipping
+    A truncated or mangled write fails here instead of shipping
     a wrong entry.txt.
     """
-    os.makedirs(output_dir, exist_ok=True)
-    path = os.path.join(output_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
     with open(path, "r", encoding="utf-8") as f:
         written = f.read()
     if written != text:
         raise ValueError(
             f"verification failed: entry.txt holds {written!r}, expected {text!r}"
         )
+
+
+def write_entry(text: str, output_dir: str) -> str:
+    """Write the entry and verify it; return the file path."""
+    os.makedirs(output_dir, exist_ok=True)
+    path = os.path.join(output_dir, "entry.txt")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    verify_written(path, text)
     return path
 
 
